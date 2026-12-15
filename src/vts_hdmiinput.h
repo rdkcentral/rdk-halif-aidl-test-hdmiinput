@@ -690,6 +690,11 @@ public:
     bool getNextDRMInfoFrame(std::vector<uint8_t>& data, chrono::milliseconds timeout = chrono::milliseconds(0));
     bool getNextVendorSpecificInfoFrame(std::vector<uint8_t>& data, chrono::milliseconds timeout = chrono::milliseconds(0));
     bool getNextHDCPStatus(hdmiinput::HDCPStatus& hdcpStatus, hdmiinput::HDCPProtocolVersion& hdcpProtocolVersion, chrono::milliseconds timeout = chrono::milliseconds(0));
+    void clearHDCPStatusQueue();
+    bool hasConnectionStateChanged();
+    bool getLastConnectionState();
+    bool hasHDCPStatusChanged();
+    hdmiinput::HDCPStatus getLastHDCPStatus();
 private:
     condition_variable mConnectionStateCV;
     condition_variable mSignalStateCV;
@@ -723,6 +728,11 @@ private:
     std::queue<std::vector<uint8_t>> mDRMInfoQueue;
     std::queue<std::vector<uint8_t>> mVendorSpecificInfoQueue;
     std::queue<std::tuple<hdmiinput::HDCPStatus, hdmiinput::HDCPProtocolVersion>> mHDCPStatusQueue;
+
+    bool mConnectionStateChanged{false};
+    bool mConnectionState{false};
+    bool mHDCPStatusChanged{false};
+    hdmiinput::HDCPStatus mHDCPStatus{hdmiinput::HDCPStatus::UNKNOWN};
 };
 
 /* Event Listener Class */
