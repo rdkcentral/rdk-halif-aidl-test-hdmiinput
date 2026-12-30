@@ -70,10 +70,24 @@ android::binder::Status HDMIInputControllerListener::onConnectionStateChanged(bo
     {
         std::lock_guard<std::mutex> lock(mConnectionStateMutex);
         mConnectionStateQueue.emplace(connectionState);
+        mConnectionState = connectionState;
+        mConnectionStateChanged = true;
         mConnectionStateCV.notify_one();
     }
     UT_LOG_INFO("HDMIInputControllerListener::onConnectionStateChanged called with connectionState[%s]", UT_Control_GetMapString(bool_mapTable_hdmiinput, connectionState));
     return android::binder::Status::ok();
+}
+
+bool HDMIInputControllerListener::hasConnectionStateChanged()
+{
+    std::lock_guard<std::mutex> lock(mConnectionStateMutex);
+    return mConnectionStateChanged;
+}
+
+bool HDMIInputControllerListener::getLastConnectionState()
+{
+    std::lock_guard<std::mutex> lock(mConnectionStateMutex);
+    return mConnectionState;
 }
 
 bool HDMIInputControllerListener::getNextConnectionState(bool& connectionState, chrono::milliseconds timeout)
@@ -288,12 +302,33 @@ android::binder::Status HDMIInputControllerListener::onHDCPStatusChanged(hdmiinp
     {
         std::lock_guard<std::mutex> lock(mHDCPStatusMutex);
         mHDCPStatusQueue.emplace(hdcpStatus, hdcpProtocolVersion);
+        mHDCPStatus = hdcpStatus;
+        mHDCPStatusChanged = true;
         mHDCPStatusCV.notify_one();
     }
     UT_LOG_INFO("HDMIInputControllerListener::onHDCPStatusChanged called with hdcpStatus[%s], hdcpProtocolVersion[%s]",
         hdmiinput::toString(hdcpStatus).c_str(),
         hdmiinput::toString(hdcpProtocolVersion).c_str());
     return android::binder::Status::ok();
+}
+
+void HDMIInputControllerListener::clearHDCPStatusQueue()
+{
+    std::lock_guard<std::mutex> lock(mHDCPStatusMutex);
+    std::queue<std::tuple<hdmiinput::HDCPStatus, hdmiinput::HDCPProtocolVersion>> emptyQueue;
+    std::swap(mHDCPStatusQueue, emptyQueue);
+}
+
+bool HDMIInputControllerListener::hasHDCPStatusChanged()
+{
+    std::lock_guard<std::mutex> lock(mHDCPStatusMutex);
+    return mHDCPStatusChanged;
+}
+
+hdmiinput::HDCPStatus HDMIInputControllerListener::getLastHDCPStatus()
+{
+    std::lock_guard<std::mutex> lock(mHDCPStatusMutex);
+    return mHDCPStatus;
 }
 
 bool HDMIInputControllerListener::getNextHDCPStatus(hdmiinput::HDCPStatus& hdcpStatus, hdmiinput::HDCPProtocolVersion& hdcpProtocolVersion, chrono::milliseconds timeout)
